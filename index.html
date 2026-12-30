@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{color-scheme:dark;--bg:#0b0c0b;--card:#161916;--ink:#f2f3f0;--soft:#2a2e29;--mut:#a8ada5;--line:#2b2f2a;--busy:#d98f5c;--acc:#a9bda0;--red:#eb9d8e;--rec:#a9bda0;--ok:#a9bda0;--wait:#f2f3f0;--t:'Hanken Grotesk',-apple-system,system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0b0c0b;--card:#191d19;--band:#333b32;--ink:#f2f3f0;--soft:#2a2e29;--mut:#a8ada5;--line:#3a4139;--busy:#d98f5c;--acc:#a9bda0;--red:#eb9d8e;--rec:#a9bda0;--ok:#a9bda0;--wait:#f2f3f0;--t:'Hanken Grotesk',-apple-system,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 /* faixa atrás do relógio do iPhone, para a tela não passar por baixo dele */
@@ -26,6 +26,8 @@ h2{font-size:19px;line-height:1.25;margin:26px 0 10px}h2 .mut{font-weight:400}h3
 p{margin:8px 0}.mut{color:var(--mut)}.small{font-size:14px}.pos{color:var(--ok)}.neg{color:var(--red)}
 section{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0}section>h2:first-child{margin-top:4px}
 section.list{padding:0 16px}
+/* faixa de título: separa o cabeçalho do conteúdo */
+.band{padding:0 14px 14px;border:1px solid var(--line);overflow:hidden}.band .nav{margin:0 -14px;padding:8px;background:var(--band);border-bottom:1px solid var(--line)}.band .nav button{background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,.btn{min-height:46px;border:0;border-radius:10px;padding:10px 16px;background:var(--soft);font-weight:600;cursor:pointer;text-align:center;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
 .main{background:var(--ink);color:var(--bg)}.danger{color:var(--red)}
@@ -37,7 +39,7 @@ button,.btn{min-height:46px;border:0;border-radius:10px;padding:10px 16px;backgr
 .sub{font-size:17px}
 /* calendário */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px}
-.cal small{font-size:13px;color:var(--mut);padding:4px 0}
+.cal small{font-size:13px;color:var(--acc);padding:4px 0 6px;border-bottom:1px solid var(--line)}
 .cal button{min-height:44px;padding:0;background:none;font-weight:500}
 .cal button{position:relative;border:2px solid transparent}.cal .ocupado{background:var(--busy);color:var(--bg);font-weight:700}
 .cal .orcado{border-color:var(--acc);font-weight:700}
@@ -62,14 +64,15 @@ button:disabled{opacity:.6}.warn{width:100%;margin-top:10px;background:none;bord
 /* cartão branco: o que precisa saltar aos olhos no fundo preto */
 .light{--card:#f2f3f0;--ink:#0b0c0b;--soft:#dfe2db;--mut:#555b52;--line:#d3d7ce;--ok:#44543d;--red:#a5341f;--wait:#0b0c0b;color:var(--ink)}
 .light :focus-visible{outline-color:#4b5a45}.light .day.outro{background:#0b0c0b;color:#f2f3f0}.light .day.orcado{box-shadow:inset 0 0 0 2px #6f8766}
-.light+.two .main{background:var(--acc)}
-.next .row{grid-template-columns:68px minmax(0,1fr);gap:16px;padding:16px 0;align-items:center}.next .day{font-size:15px;padding:11px 0}.next .day b{font-size:32px}.next strong{font-family:var(--t);font-size:21px;line-height:1.2;margin-bottom:2px}
+/* cada compromisso é um cartão separado */
+.list.light{display:grid;gap:10px;padding:0;background:none}.list.light .row{padding:14px 16px;border:0;border-radius:14px;background:var(--card)}
+.next.light .row{grid-template-columns:68px minmax(0,1fr);gap:16px;padding:16px;align-items:center}.next .day{font-size:15px;padding:11px 0}.next .day b{font-size:32px}.next strong{font-family:var(--t);font-size:21px;line-height:1.2;margin-bottom:2px}
 /* ano */
-.sum{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:14px;margin-top:10px}.sum b{display:block;font-size:20px;white-space:nowrap}.sum span{font-size:14px;color:var(--mut)}
-.year{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.year button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--card);padding:10px;text-align:left;min-height:112px;border-radius:12px}.year .now{box-shadow:inset 0 0 0 2px var(--ink)}
-.year strong{display:flex;justify-content:space-between}.year strong{align-items:baseline}.year strong i{font-style:normal;font-size:12px;color:var(--acc)}
-.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center}.mini small{font-size:11px;font-weight:500;color:var(--mut)}.mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font:500 12px/1 Figtree,system-ui;color:var(--ink)}.mini .ocupado{background:var(--busy);color:var(--bg);font-weight:700}.mini .hoje{outline:1.5px solid var(--ink)}.mini .orcado{background:none;box-shadow:inset 0 0 0 1px var(--acc)}
+.sum{display:grid;grid-auto-flow:column;grid-auto-columns:auto;margin:14px 0 0}.sum div+div{border-left:1px solid var(--line);padding-left:14px}.sum b{display:block;font-size:24px;line-height:1.2}.sum span{font-size:14px;color:var(--mut)}
+.year{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.year button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--card);padding:0;text-align:left;border:1px solid var(--line);border-radius:12px;overflow:hidden}.year .now{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.year strong{display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:0 8px 0 10px;background:var(--band);border-bottom:1px solid var(--line)}.year .has strong{background:var(--acc);color:var(--bg)}.year strong i{font-style:normal;font-size:13px;line-height:22px;min-width:22px;padding:0 6px;text-align:center;border-radius:11px;background:var(--bg);color:var(--ink)}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:6px 8px 10px;text-align:center}.mini small{font-size:11px;font-weight:600;color:var(--acc);padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--line)}.mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font:500 12px/1 Figtree,system-ui;color:var(--ink)}.mini i:nth-child(7n+1),.mini i:nth-child(7n){color:var(--mut)}.mini i.ocupado{background:var(--busy);color:var(--bg);font-weight:700}.mini .hoje{outline:1.5px solid var(--ink)}.mini .orcado{box-shadow:inset 0 0 0 1.5px var(--acc)}
 /* financeiro */
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin-top:10px}.seg button{min-height:44px;background:none}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .big{font-size:42px;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px}

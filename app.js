@@ -168,7 +168,7 @@ const views = {
     return `<div class="head"><div class="brand">${symbol}<h1>Agenda</h1></div>${month !== t.slice(0, 7) || picked ? '<button data-act="hoje">Hoje</button>' : ''}</div>
     ${window.claude ? '<p class="mut small">Versão de teste, com exemplos. Não use ainda para compromissos de verdade.</p>' : ''}
     <div id="cwarn">${cloudWarn()}</div>${kinds()}
-    <section>${nav(monthName(month), 'mes', 'Mês')}
+    <section class="band">${nav(monthName(month), 'mes', 'Mês')}
     <div class="cal">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<small>${d}</small>`).join('')}${grid(month, (s, d) => { const k = mark(s); return `<button data-act="pick" data-d="${s}" aria-pressed="${s === picked}" aria-label="${fmt(s, {day: 'numeric', month: 'long'})}${markText(k)}" class="${k} ${s === t ? 'today' : ''} ${s === picked ? 'sel' : ''}">${d}</button>`; })}</div>
     <p class="key small"><span class="ocupado">Ocupado</span><span class="orcado">Em orçamento</span></p></section>
     ${next && !picked ? soon(next, work(next) ? 'Próximo trabalho' : 'Próximo compromisso') + (nextJob && nextJob !== next ? soon(nextJob, 'Próximo trabalho') : '') : ''}
@@ -179,9 +179,9 @@ const views = {
   ano() {
     const l = S.jobs.filter(j => j.data.startsWith(year + '-') && inKind(j)), w = works().filter(j => j.data.startsWith(year + '-')), ok = w.filter(j => j.status === 'confirmado');
     const ot = l.filter(j => !work(j)).length, sums = [...(!kind || kind === 'trabalho' ? [[ok.length, ok.length === 1 ? 'trabalho' : 'trabalhos'], [w.filter(j => j.status === 'orcado').length, 'em orçamento']] : []), ...(kind === 'trabalho' ? [] : [[ot, kind ? (ot === 1 ? 'compromisso' : 'compromissos') : ot === 1 ? 'outro' : 'outros']])];
-    return `<div class="head"><h1>Ano</h1></div>${kinds()}<section>${nav(year, 'anoN', 'Ano')}
+    return `<div class="head"><h1>Ano</h1></div>${kinds()}<section class="band">${nav(year, 'anoN', 'Ano')}
     <div class="sum">${sums.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div></section>
-    <div class="year">${Array.from({length: 12}, (_, i) => { const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'short'}).replace('.', ''))}<i>${n ? plural(n, 'marcado', 'marcados') : ''}</i></strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => `<i class="${mark(s)}${s === today() ? ' hoje' : ''}">${d}</i>`)}</span></button>`; }).join('')}</div>
+    ${[0, 6].map(half => `<h2>${half ? '2º' : '1º'} semestre</h2><div class="year">${Array.from({length: 6}, (_, k) => { const i = half + k; const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${n ? 'has' : ''} ${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'long'}))}${n ? `<i>${n}</i>` : ''}</strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => `<i class="${mark(s)}${s === today() ? ' hoje' : ''}">${d}</i>`)}</span></button>`; }).join('')}</div>`).join('')}
     <h2>${kind ? TIPOS[kind] : 'Tudo'} em ${year}</h2>
     <input id="q" type="search" placeholder="Buscar por nome, cliente ou local" aria-label="Buscar no ano" value="${esc(query)}"><div id="ylist">${yearList()}</div>`;
   },
