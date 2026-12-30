@@ -81,12 +81,22 @@ const paid = j => sum(j.pagamentos, p => p.valor);
 const due = j => j.status === 'confirmado' ? Math.max(0, j.valor - paid(j)) : 0;
 const limit = j => j.vence || j.data;
 const late = j => due(j) > 0 && limit(j) < today();
+// Ocupação em minutos corridos. Sem hora de fim, conta 1 hora; fim antes do início vira a noite.
+function span(j) {
+  if (!j.inicio) return null;
+  const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), [y, mo, d] = j.data.split('-').map(Number), base = Date.UTC(y, mo - 1, d) / 6e4, a = m(j.inicio);
+  let b = j.fim ? m(j.fim) : a + 60; if (b <= a) b += 1440;
+  return [base + a, base + b];
+}
+// Só compromisso confirmado ocupa horário: orçado pode dividir a data com outro.
+const busy = j => { const a = j.data && j.status === 'confirmado' && span(j); return a ? S.jobs.find(o => { const b = o.id !== j.id && o.status === 'confirmado' && span(o); return b && a[0] < b[1] && b[0] < a[1]; }) : null; };
+const slot = j => `"${j.titulo}" (${short(j.data)}, ${hours(j)})`;
 const incomes = () => S.jobs.flatMap(j => j.pagamentos.map(p => ({...p, job: j})));
 
 // ---------- navegação ----------
-const TABS = ['agenda', 'ano', 'financeiro', 'mais'];
+const TABS = ['agenda', 'ano', 'mais'];
 let view = {name: 'agenda'}, dirty = false;
-let month = today().slice(0, 7), picked = '', year = +month.slice(0, 4), query = '', kind = '', fm = month, fy = year, fmode = 'mes';
+let month = today().slice(0, 7), picked = '', year = +month.slice(0, 4), query = '', kind = '';
 function show(v, push = true) {
   view = v; dirty = false;
   if (push) try { history.pushState(v, ''); } catch {}
@@ -121,17 +131,20 @@ let tt;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 3200); }
 
 // ---------- peças ----------
-const TABNAME = {agenda: 'Agenda', ano: 'Ano', financeiro: 'Financeiro', mais: 'Mais'};
+const TABNAME = {agenda: 'Agenda', ano: 'Ano', mais: 'Mais'};
 const attrs = v => Object.entries(v).filter(([, x]) => x).map(([k, x]) => `data-${k === 'name' ? 'go' : k}="${esc(x)}"`).join(' ');
 const back = (v, right = '') => { const to = v || {name: view.tab || 'agenda'}; return `<div class="head"><button class="back" ${attrs(to)}>‹ ${TABNAME[to.name] || 'Voltar'}</button>${right}</div>`; };
+// Valor de cada trabalho: no filtro Trabalho, no dia escolhido e dentro do trabalho. Ele não quer totais.
+const cash = () => kind === 'trabalho' || view.name === 'job' || (view.name === 'agenda' && picked);
 const state = j => !work(j) ? `<span class="tag confirmado">${TIPOS[j.tipo]}</span>` : j.status !== 'confirmado' ? `<span class="tag ${j.status}">${STATUS[j.status]}</span>`
+  : !cash() ? '<span class="tag confirmado">Confirmado</span>'
   : j.valor && !due(j) ? '<span class="tag pago">Pago</span>'
   : due(j) ? `<span class="tag ${late(j) ? 'atraso' : 'confirmado'}">${late(j) ? 'Atrasado' : 'Falta'} ${money(due(j))}</span>` : '<span class="tag confirmado">Confirmado</span>';
 const clip = j => files(j.id).length ? '<svg class="clip" viewBox="0 0 24 24" role="img" aria-label="Tem arquivo anexado"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.3 3.3 0 014.7 4.7l-8.500 8.500a1.700 1.700 0 01-2.400-2.400L14.500 7"/></svg>' : '';
 const row = j => `<button class="row" data-go="job" data-id="${esc(j.id)}">
   <span class="day ${work(j) ? j.status : 'outro'}"><b>${+j.data.slice(8)}</b>${fmt(j.data, {weekday: 'short'}).replace('.', '')}</span>
   <span class="mid"><strong>${esc(j.titulo)}${clip(j)}</strong><span class="mut small">${esc([work(j) ? j.cliente : j.local, hours(j)].filter(Boolean).join(' · '))}</span>
-  <span class="pay">${j.valor ? `<b>${money(j.valor)}</b>` : ''}${state(j)}</span></span></button>`;
+  <span class="pay">${cash() && j.valor ? `<b>${money(j.valor)}</b>` : ''}${state(j)}</span></span></button>`;
 const monthName = m => cap(fmt(m + '-01', {month: 'long', year: 'numeric'}));
 const shift = (m, n) => { const d = day(m + '-01'); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
 const nav = (label, act, what) => `<div class="head nav"><button data-act="${act}" data-n="-1" aria-label="${what} anterior">‹</button><h2>${label}</h2><button data-act="${act}" data-n="1" aria-label="Próximo ${what.toLowerCase()}">›</button></div>`;
@@ -166,35 +179,19 @@ const views = {
   ano() {
     const l = S.jobs.filter(j => j.data.startsWith(year + '-') && inKind(j)), w = works().filter(j => j.data.startsWith(year + '-')), ok = w.filter(j => j.status === 'confirmado');
     return `<div class="head"><h1>Ano</h1></div>${kinds()}<section>${nav(year, 'anoN', 'Ano')}
-    <div class="sum"><div><b>${ok.length}</b><span>${ok.length === 1 ? 'trabalho' : 'trabalhos'}</span></div><div><b>${w.filter(j => j.status === 'orcado').length}</b><span>em orçamento</span></div><div><b>${money(sum(ok, j => j.valor))}</b><span>fechado</span></div></div></section>
+    <div class="sum"><div><b>${ok.length}</b><span>${ok.length === 1 ? 'trabalho' : 'trabalhos'}</span></div><div><b>${w.filter(j => j.status === 'orcado').length}</b><span>em orçamento</span></div></div></section>
     <div class="year">${Array.from({length: 12}, (_, i) => { const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'short'}).replace('.', ''))}<i>${n || ''}</i></strong><span class="mini">${grid(m, s => `<i class="${(([w, o]) => w || (o ? 'outro' : ''))(mark(s))}"></i>`)}</span></button>`; }).join('')}</div>
     <h2>${kind ? TIPOS[kind] : 'Tudo'} em ${year}</h2>
     <input id="q" type="search" placeholder="Buscar por nome, cliente ou local" aria-label="Buscar no ano" value="${esc(query)}"><div id="ylist">${yearList()}</div>`;
   },
-  financeiro() {
-    const per = fmode === 'mes' ? fm : String(fy), inP = x => x.data.startsWith(per);
-    const inc = incomes().filter(inP), out = S.gastos.filter(inP), a = sum(inc, p => p.valor), b = sum(out, g => g.valor);
-    const open = S.jobs.filter(due).sort((x, y) => limit(x).localeCompare(limit(y))), old = open.filter(late);
-    const mov = [...inc.map(p => ({...p, k: 1})), ...out].sort((x, y) => y.data.localeCompare(x.data));
-    return `<div class="head"><h1>Financeiro</h1></div>
-    <div class="seg"><button data-act="fmode" data-m="mes" aria-pressed="${fmode === 'mes'}">Mês</button><button data-act="fmode" data-m="ano" aria-pressed="${fmode === 'ano'}">Ano</button></div>
-    <section class="light">${fmode === 'mes' ? nav(monthName(fm), 'fin', 'Mês') : nav(fy, 'fin', 'Ano')}
-    <p class="mut" style="margin:12px 0 0">Saldo</p><div class="big ${a - b < 0 ? 'neg' : ''}">${money(a - b)}</div>
-    ${line('Recebido', money(a), 'pos')}${line('Gastos', money(b), 'neg')}</section>
-    <div class="two"><button class="main" data-go="pay">Recebi</button><button class="dark" data-go="gasto">Gastei</button></div>
-    <h2>Falta receber <span class="mut">${money(sum(open, due))}</span></h2>
-    ${old.length ? `<p class="err">${plural(old.length, 'pagamento atrasado', 'pagamentos atrasados')}: ${money(sum(old, due))}</p>` : ''}
-    ${open.length ? `<section class="list">${open.map(j => `<button class="row flat" data-go="job" data-id="${esc(j.id)}"><span><strong>${esc(j.titulo)}</strong><span class="small ${late(j) ? 'neg' : 'mut'}">${esc(j.cliente ? j.cliente + ' · ' : '')}${late(j) ? 'venceu' : 'até'} ${short(limit(j))}</span></span><b>${money(due(j))}</b></button>`).join('')}</section>` : '<p class="mut">Nada pendente.</p>'}
-    ${fmode === 'ano' ? `<h2>Mês a mês</h2><section><table><thead><tr><th>Mês</th><th>Recebido</th><th>Gastos</th><th>Saldo</th></tr></thead><tbody>${Array.from({length: 12}, (_, i) => { const m = `${fy}-${pad(i + 1)}`, r = sum(inc.filter(p => p.data.startsWith(m)), p => p.valor), g = sum(out.filter(p => p.data.startsWith(m)), p => p.valor), n = v => v ? Math.round(v / 100).toLocaleString('pt-BR') : '–'; return `<tr><td>${cap(fmt(m + '-01', {month: 'short'}).replace('.', ''))}</td><td>${n(r)}</td><td>${n(g)}</td><td class="${r - g < 0 ? 'neg' : ''}"><b>${n(r - g)}</b></td></tr>`; }).join('')}</tbody></table><p class="mut small">Em reais, sem centavos.</p></section>` : ''}
-    <h2>Entradas e saídas</h2>${mov.length ? `<section class="list">${mov.map(x => x.k ? move(x.job.titulo, [short(x.data), x.forma], x.valor, `data-go="pay" data-job="${esc(x.job.id)}" data-id="${esc(x.id)}"`, 1) : move(x.descricao, [short(x.data), x.categoria], x.valor, `data-go="gasto" data-id="${esc(x.id)}"`)).join('')}</section>` : '<p class="mut">Nada registrado neste período.</p>'}`;
-  },
   mais() {
+    const loose = S.gastos.filter(g => !find(g.job));
     return `<div class="head"><h1>Mais</h1></div>${window.claude ? '' : `<section id="cloud">${cloudCard()}</section>`}<section><h2>Cópia em arquivo</h2>
     <p>Um arquivo com tudo, para guardar onde quiser.</p>
     ${line('Trabalhos', works().length)}${line('Outros compromissos', S.jobs.length - works().length)}${line('Gastos', S.gastos.length)}${line('Arquivos', `${S.anexos.length} (${size(sum(S.anexos, a => a.tamanho))})`)}
     <p class="mut">${lastCopy()}</p>
     <div class="acts"><button class="main" data-act="export">Salvar cópia</button><label class="btn" for="file">Restaurar cópia</label><input type="file" id="file" accept=".json,application/json" hidden></div></section>
-    ${db ? '' : '<p class="err">Este navegador não deixou guardar os dados. O que você preencher some ao fechar.</p>'}${logo}`;
+    ${db ? '' : '<p class="err">Este navegador não deixou guardar os dados. O que você preencher some ao fechar.</p>'}${loose.length ? `<h2>Gastos sem trabalho</h2><section class="list">${loose.map(x => move(x.descricao, [short(x.data), x.categoria], x.valor, `data-go="gasto" data-id="${esc(x.id)}"`)).join('')}</section>` : ''}${logo}`;
   },
   form() {
     const j = find(view.id) || {tipo: kind || 'trabalho', data: view.d || today(), status: 'confirmado', pagamentos: []};
@@ -315,13 +312,15 @@ const setup = {
   form() {
     const old = find(view.id);
     const clash = () => {
+      const w = tipo() === 'trabalho', b = busy({id: view.id, data: val('data'), inicio: val('inicio'), fim: val('fim'), status: w ? val('status') : 'confirmado'});
+      if (b) { $('#clash').textContent = 'Horário ocupado: ' + slot(b); return; }
       const o = S.jobs.filter(j => j.data === val('data') && j.id !== view.id && j.status !== 'cancelado');
       $('#clash').textContent = o.length ? 'Você já tem neste dia: ' + o.map(j => j.titulo + (j.inicio ? ` (${hours(j)})` : '')).join(', ') : '';
     };
-    clash(); $('#data').onchange = clash;
     const tipo = () => $('[name=tipo]:checked').value, EX = {trabalho: 'Ex.: Casamento, reels, institucional', igreja: 'Ex.: Culto, ensaio, reunião', lazer: 'Ex.: Futebol, viagem, aniversário', pessoal: 'Ex.: Consulta, banco, família'};
     const fit = () => { const w = tipo() === 'trabalho'; app.querySelectorAll('[data-w]').forEach(e => e.hidden = !w); $('#titulo').placeholder = EX[tipo()]; };
-    fit(); app.querySelectorAll('[name=tipo]').forEach(e => e.onchange = fit);
+    fit(); clash(); app.querySelectorAll('[name=tipo]').forEach(e => e.onchange = () => { fit(); clash(); });
+    for (const k of ['data', 'inicio', 'fim', 'status']) $('#' + k).onchange = clash;
     onSave(async () => {
       const w = tipo() === 'trabalho', valor = w ? cents(val('valor')) : 0, sinal = old || !w ? 0 : cents(val('sinal'));
       if (!w && old && (old.pagamentos.length || old.sig || S.gastos.some(g => g.job === old.id))) return fail('Este trabalho tem recebimentos, gastos ou assinatura. Exclua esses registros antes de mudar o tipo.');
@@ -332,6 +331,8 @@ const setup = {
       const j = {...old, id: old ? old.id : uid(), tipo: tipo(), valor, pagamentos: old ? old.pagamentos : sinal ? [{id: uid(), data: today(), valor: sinal, forma: ''}] : []};
       for (const k of ['titulo', 'cliente', 'fone', 'data', 'inicio', 'fim', 'local', 'status', 'vence', 'obs']) j[k] = val(k);
       if (!w) Object.assign(j, PLAIN);
+      const b = !old || ['data', 'inicio', 'fim', 'status'].some(k => (old[k] || '') !== j[k]) ? busy(j) : null;
+      if (b) return fail(`Este horário já está ocupado por ${slot(b)}. Mude a data ou a hora.`, 'inicio');
       const ops = await attach($('#arq').files, j.id);
       // A assinatura vale só para o que o cliente leu na hora.
       if (old && old.sig && ['titulo', 'data', 'local', 'valor', 'obs'].some(k => old[k] !== j[k])) {
@@ -351,7 +352,8 @@ const setup = {
       if (!val('data')) return fail('Escolha a data.', 'data');
       const p = {id: view.id || uid(), data: val('data'), valor, forma: val('forma')}, was = j.status;
       await save(['jobs', {...j, status: was === 'orcado' ? 'confirmado' : was, pagamentos: j.pagamentos.filter(x => x.id !== p.id).concat(p)}]);
-      done(view.job); toast(was === 'orcado' ? 'Salvo. O trabalho passou para confirmado.' : 'Recebimento salvo');
+      const b = was === 'orcado' && busy(find(j.id));
+      done(view.job); toast(b ? `Salvo e confirmado, mas choca com ${slot(b)}` : was === 'orcado' ? 'Salvo. O trabalho passou para confirmado.' : 'Recebimento salvo');
     });
   },
   gasto() {
@@ -365,7 +367,7 @@ const setup = {
     });
   }
 };
-const done = id => show(id ? {name: 'job', id, tab: view.tab} : {name: view.tab || 'financeiro'});
+const done = id => show(id ? {name: 'job', id, tab: view.tab} : {name: view.tab || 'agenda'});
 
 // ---------- arquivos ----------
 const MAX = 25e6;
@@ -542,13 +544,12 @@ async function api(acao, x = {}, url = conf().url) {
 // A planilha é montada aqui, para mudar as colunas sem mexer no script do Google.
 function sheets() {
   const t = v => /^[=+]/.test(v || '') ? "'" + v : v || '', m = c => c / 100, name = id => t(find(id)?.titulo);
-  const inc = incomes().sort((a, b) => a.data.localeCompare(b.data)), months = [...new Set([...inc, ...S.gastos].map(x => x.data.slice(0, 7)))].sort();
+  const inc = incomes().sort((a, b) => a.data.localeCompare(b.data));
   return [
     {nome: 'Agenda', colunas: [['Data', 'data'], ['Início', 'texto'], ['Fim', 'texto'], ['Tipo', 'texto'], ['O que é', 'texto'], ['Cliente', 'texto'], ['WhatsApp', 'texto'], ['Local', 'texto'], ['Situação', 'texto'], ['Valor', 'dinheiro'], ['Recebido', 'dinheiro'], ['Falta', 'dinheiro'], ['Receber até', 'data'], ['Observações', 'texto'], ['Arquivos', 'texto']],
       linhas: S.jobs.map(j => { const w = work(j); return [j.data, j.inicio || '', j.fim || '', TIPOS[j.tipo], t(j.titulo), t(j.cliente), t(j.fone), t(j.local), w ? STATUS[j.status] : '', w ? m(j.valor) : '', w ? m(paid(j)) : '', w ? m(due(j)) : '', j.vence || '', t(j.obs), t(files(j.id).map(a => a.nome).join(', '))]; })},
     {nome: 'Recebimentos', colunas: [['Data', 'data'], ['Trabalho', 'texto'], ['Cliente', 'texto'], ['Valor', 'dinheiro'], ['Forma', 'texto']], linhas: inc.map(p => [p.data, t(p.job.titulo), t(p.job.cliente), m(p.valor), p.forma || ''])},
-    {nome: 'Gastos', colunas: [['Data', 'data'], ['Com o quê', 'texto'], ['Tipo', 'texto'], ['Trabalho', 'texto'], ['Valor', 'dinheiro']], linhas: S.gastos.map(g => [g.data, t(g.descricao), g.categoria, name(g.job), m(g.valor)])},
-    {nome: 'Resumo', colunas: [['Mês', 'texto'], ['Recebido', 'dinheiro'], ['Gastos', 'dinheiro'], ['Saldo', 'dinheiro']], linhas: months.map(k => { const f = x => x.data.startsWith(k), a = sum(inc.filter(f), p => p.valor), b = sum(S.gastos.filter(f), g => g.valor); return [monthName(k), m(a), m(b), m(a - b)]; })}
+    {nome: 'Gastos', colunas: [['Data', 'data'], ['Com o quê', 'texto'], ['Tipo', 'texto'], ['Trabalho', 'texto'], ['Valor', 'dinheiro']], linhas: S.gastos.map(g => [g.data, t(g.descricao), g.categoria, name(g.job), m(g.valor)])}
   ];
 }
 async function push() {
@@ -592,7 +593,9 @@ async function inbox(force) {
     for (const l of linhas) {
       const j = fromRow(l), id = l['Código'];
       if (typeof j === 'string') { situacao[id] = j; continue; }
-      if (!find(j.id)) ops.push(['jobs', j]);
+      const near = ops.map(o => o[1]), all = S.jobs; let b = null;
+      if (!find(j.id)) { S.jobs = [...all, ...near]; b = busy(j); S.jobs = all; if (!b) ops.push(['jobs', j]); }
+      if (b) { situacao[id] = 'Horário ocupado: ' + slot(b); continue; }
       situacao[id] = 'No app';
     }
     if (ops.length) { await save(...ops); if (TABS.includes(view.name) && document.activeElement?.id !== 'q') render(); toast(plural(ops.length, 'compromisso novo na agenda', 'compromissos novos na agenda')); }
@@ -641,12 +644,10 @@ const acts = {
   hoje() { month = today().slice(0, 7); picked = ''; render(); },
   anoN(b) { year = step(year, b, 1); render(); },
   abrirMes(b) { month = b.dataset.m; picked = ''; go({name: 'agenda'}); },
-  fin(b) { if (fmode === 'mes') fm = step(fm, b); else fy = step(fy, b, 1); render(); },
-  fmode(b) { fmode = b.dataset.m; render(); },
   pick(b) { picked = picked === b.dataset.d ? '' : b.dataset.d; render(); },
   async del() {
     const j = find(view.id), a = files(j.id), r = paid(j);
-    if (!await ask(`Excluir este ${work(j) ? 'trabalho' : 'compromisso'}?${r ? ` Os ${money(r)} recebidos saem do financeiro.` : ''}${a.length ? ` ${plural(a.length, 'arquivo anexado também é apagado', 'arquivos anexados também são apagados')}.` : ''} Não dá para desfazer.`, 'Excluir')) return;
+    if (!await ask(`Excluir este ${work(j) ? 'trabalho' : 'compromisso'}?${r ? ` Os ${money(r)} recebidos também são apagados.` : ''}${a.length ? ` ${plural(a.length, 'arquivo anexado também é apagado', 'arquivos anexados também são apagados')}.` : ''} Não dá para desfazer.`, 'Excluir')) return;
     await save(['jobs', j.id], ...a.flatMap(x => [['anexos', x.id], ['dados', x.id]]), ...S.gastos.filter(g => g.job === j.id).map(g => ['gastos', {...g, job: ''}]));
     done(); toast('Excluído');
   },
