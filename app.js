@@ -157,7 +157,7 @@ const mark = s => {
   if (!k.length) return l.some(j => j.status === 'orcado') ? {css: 'orcado', text: ', trabalho em orçamento'} : {css: '', text: ''};
   return {css: `ocupado k-${k[0]}`, text: `, ocupado: ${k.map(t => TIPOS[t]).join(', ')}`};
 };
-const kinds = () => `<div class="kinds" role="group" aria-label="Mostrar">${[['', 'Tudo'], ...Object.entries(TIPOS)].map(([k, v]) => `<button data-act="kind" data-k="${k}" ${k ? `class="k-${k}"` : ''} aria-pressed="${k === kind}">${v}</button>`).join('')}</div>`;
+const kinds = (fixed = '') => `<div class="kinds ${fixed}" role="group" aria-label="Mostrar">${[['', 'Tudo'], ...Object.entries(TIPOS)].map(([k, v]) => `<button data-act="kind" data-k="${k}" ${k ? `class="k-${k}"` : ''} aria-pressed="${k === kind}">${v}</button>`).join('')}</div>`;
 
 const field = (o, id, label, type = 'text', extra = '') => `<label for="${id}">${label}<input id="${id}" type="${type}" value="${esc(o[id])}" autocomplete="off" ${extra}></label>`;
 const moneyField = (id, label, v, ph) => `<label for="${id}">${label}<input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${inMoney(v)}"></label>`;
@@ -181,7 +181,7 @@ const views = {
   },
   ano() {
     const l = S.jobs.filter(j => j.data.startsWith(year + '-') && inKind(j)), w = works().filter(j => j.data.startsWith(year + '-')), ok = w.filter(j => j.status === 'confirmado');
-    return `<div class="head"><h1>Ano</h1></div>${kinds()}<section class="band">${nav(year, 'anoN', 'Ano')}${kind === 'trabalho' ? `<div class="sum"><div><b>${ok.length}</b><span>${ok.length === 1 ? 'trabalho' : 'trabalhos'}</span></div><div><b>${w.filter(j => j.status === 'orcado').length}</b><span>em orçamento</span></div></div>` : ''}</section>
+    return `<div class="head"><h1>Ano</h1></div>${kinds('fixed')}<section class="band">${nav(year, 'anoN', 'Ano')}${kind === 'trabalho' ? `<div class="sum"><div><b>${ok.length}</b><span>${ok.length === 1 ? 'trabalho' : 'trabalhos'}</span></div><div><b>${w.filter(j => j.status === 'orcado').length}</b><span>em orçamento</span></div></div>` : ''}</section>
     ${[0, 6].map(half => `<h2>${half ? '2º' : '1º'} semestre</h2><div class="year">${Array.from({length: 6}, (_, k) => { const i = half + k; const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${n ? 'has' : ''} ${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'long'}))}${n ? `<i>${n}</i>` : ''}</strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => { const k = mark(s); return `<i class="${k.css}${s === today() ? ' hoje' : ''}">${d}</i>`; })}</span></button>`; }).join('')}</div>`).join('')}
     <h2>${kind ? TIPOS[kind] : 'Tudo'} em ${year}</h2>
     <input id="q" type="search" placeholder="Buscar por nome, cliente ou local" aria-label="Buscar no ano" value="${esc(query)}"><div id="ylist">${yearList()}</div>`;
@@ -642,7 +642,12 @@ const acts = {
     try { const r = await pull(); patch({rev: r.rev, conflito: false, erro: ''}); pulled(r.lost); await push(); } catch (x) { toast(x.msg || 'Sem conexão com a nuvem. Tente de novo.'); }
   },
   async cloudOff() { if (!await ask('Desligar a planilha? O que já está no Google continua lá, mas as próximas mudanças ficam só neste aparelho.', 'Desligar')) return; localStorage.removeItem('nuvem'); render(); },
-  kind(b) { kind = b.dataset.k; picked = ''; const x = $('.kinds').scrollLeft; render(); $('.kinds').scrollLeft = x; $(`.kinds [data-k="${kind}"]`).focus({preventScroll: true}); },
+  kind(b) { kind = b.dataset.k; picked = ''; const x = $('.kinds').scrollLeft;
+    // No Ano, o mês que estava na tela continua no mesmo lugar depois de filtrar.
+    const low = $('.kinds').getBoundingClientRect().bottom, m = scrollY > 0 && [...app.querySelectorAll('.year [data-m]')].find(e => e.getBoundingClientRect().bottom > low), top = m && m.getBoundingClientRect().top;
+    render(); $('.kinds').scrollLeft = x;
+    if (m) scrollBy(0, $(`.year [data-m="${m.dataset.m}"]`).getBoundingClientRect().top - top);
+    $(`.kinds [data-k="${kind}"]`).focus({preventScroll: true}); },
   hoje() { month = today().slice(0, 7); picked = ''; render(); },
   anoN(b) { year = step(year, b, 1); render(); },
   abrirMes(b) { month = b.dataset.m; picked = ''; go({name: 'agenda'}); },
