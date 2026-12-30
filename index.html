@@ -27,7 +27,7 @@ p{margin:8px 0}.mut{color:var(--mut)}.small{font-size:14px}.pos{color:var(--ok)}
 section{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0}section>h2:first-child{margin-top:4px}
 section.list{padding:0 16px}
 /* faixa de título: separa o cabeçalho do conteúdo */
-.band{padding:0 14px 14px;border:1px solid var(--line);overflow:hidden}.band .nav{margin:0 -14px;padding:8px;background:var(--band);border-bottom:1px solid var(--line)}.band .nav button{background:var(--bg)}
+.band{padding:0 14px 14px;border:1px solid var(--line);overflow:hidden}.band .nav{margin:0 -14px;padding:8px;background:var(--band);border-bottom:1px solid var(--line)}.band .nav:last-child{margin-bottom:-14px;border-bottom:0}.band .nav button{background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,.btn{min-height:46px;border:0;border-radius:10px;padding:10px 16px;background:var(--soft);font-weight:600;cursor:pointer;text-align:center;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
 .main{background:var(--ink);color:var(--bg)}.danger{color:var(--red)}
@@ -68,7 +68,7 @@ button:disabled{opacity:.6}.warn{width:100%;margin-top:10px;background:none;bord
 .list.light{display:grid;gap:10px;padding:0;background:none}.list.light .row{padding:14px 16px;border:0;border-radius:14px;background:var(--card)}
 .next.light .row{grid-template-columns:68px minmax(0,1fr);gap:16px;padding:16px;align-items:center}.next .day{font-size:15px;padding:11px 0}.next .day b{font-size:32px}.next strong{font-family:var(--t);font-size:21px;line-height:1.2;margin-bottom:2px}
 /* ano */
-.sum{display:grid;grid-auto-flow:column;grid-auto-columns:auto;margin:14px 0 0}.sum div+div{border-left:1px solid var(--line);padding-left:14px}.sum b{display:block;font-size:24px;line-height:1.2}.sum span{font-size:14px;color:var(--mut)}
+.sum{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:14px 0 0}.sum div+div{border-left:1px solid var(--line);padding-left:14px}.sum b{display:block;font-size:24px;line-height:1.2}.sum span{font-size:14px;color:var(--mut)}
 .year{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .year button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--card);padding:0;text-align:left;border:1px solid var(--line);border-radius:12px;overflow:hidden}.year .now{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .year strong{display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:0 8px 0 10px;background:var(--band);border-bottom:1px solid var(--line)}.year .has strong{background:var(--acc);color:var(--bg)}.year strong i{font-style:normal;font-size:13px;line-height:22px;min-width:22px;padding:0 6px;text-align:center;border-radius:11px;background:var(--bg);color:var(--ink)}
