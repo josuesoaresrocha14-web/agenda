@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda Josué Soares</title>
+<meta name="claude:search" content="Agenda de Josué Soares para celular, em português, com a marca dele em preto e verde-sálvia. Reúne trabalhos, igreja, lazer e compromissos pessoais no mesmo calendário, com filtro por tipo. Nos trabalhos, guarda cliente, valor, recebimentos, gastos, contratos em PDF ou foto e assinatura na tela.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0b;--card:#161916;--ink:#f2f3f0;--soft:#2a2e29;--mut:#a8ada5;--line:#2b2f2a;--acc:#a9bda0;--red:#eb9d8e;--rec:#a9bda0;--ok:#a9bda0;--wait:#f2f3f0;--t:'Hanken Grotesk',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{max-width:620px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1,h2,h3,.big,.sum b,.day b{font-family:var(--t);font-weight:600}h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}.fname{font-size:22px}
+h2{font-size:19px;line-height:1.25;margin:26px 0 10px}h2 .mut{font-weight:400}h3{font-size:16px;margin:20px 0 8px}
+p{margin:8px 0}.mut{color:var(--mut)}.small{font-size:14px}.pos{color:var(--ok)}.neg{color:var(--red)}
+section{background:var(--card);border-radius:14px;padding:14px 16px;margin:12px 0}section>h2:first-child{margin-top:4px}
+section.list{padding:0 16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:46px;border:0;border-radius:10px;padding:10px 16px;background:var(--soft);font-weight:600;cursor:pointer;text-align:center;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
+.main{background:var(--ink);color:var(--bg)}.danger{color:var(--red)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.back{background:none;padding:10px 12px 10px 0;color:var(--acc)}
+.brand{display:flex;align-items:center;gap:12px}.brand svg{height:40px;width:auto}.sign{display:block;width:170px;margin:34px auto 8px}
+.nav h2{margin:0}.nav button{width:46px;padding:0;font-size:22px}
+.sub{font-size:17px}
+/* calendário */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px}
+.cal small{font-size:13px;color:var(--mut);padding:4px 0}
+.cal button{min-height:44px;padding:0;background:none;font-weight:500}
+.cal button{position:relative;border:2px solid transparent}.cal .confirmado{background:var(--acc);color:var(--bg);font-weight:700}
+.cal .orcado{border-color:var(--acc);font-weight:700}
+.cal .mais:after{content:"";position:absolute;bottom:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor}
+.cal .today{box-shadow:inset 0 0 0 2px var(--ink)}
+.cal .sel{outline:3px solid var(--ink);outline-offset:1px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mut);margin:12px 0 0}.key span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--rec)}.key .orcado:before{background:none;box-sizing:border-box;border:2px solid var(--acc)}.key .outro:before{width:6px;height:6px;border-radius:50%;background:var(--ink);vertical-align:3px}
+.kinds{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}.kinds::-webkit-scrollbar{display:none}.kinds button{flex:1 0 auto;min-height:44px;padding:0 9px;font-size:15px;background:none;border:1px solid var(--line);color:var(--mut)}.kinds [aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:15px}.tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.tipos label:not(.btn){position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;border:1px solid #6b7168;border-radius:10px;cursor:pointer}.tipos input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}.tipos label:not(.btn):has(:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}.tipos label:has(:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+/* linhas */
+.row{display:grid;grid-template-columns:50px minmax(0,1fr);gap:14px;width:100%;padding:14px 0;background:none;border-radius:0;text-align:left;font-weight:400;align-items:start}
+.row+.row,.line+.row{border-top:1px solid var(--line)}
+.flat{grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px 0}.flat>b{white-space:nowrap}
+.row strong,.row .mid>.mut,.flat .small{display:block;overflow-wrap:anywhere}
+.day{text-align:center;line-height:1.15;font-size:13px;padding:7px 0;border-radius:10px;background:var(--soft)}.day b{display:block;font-size:22px}
+.day.confirmado{background:var(--acc);color:var(--bg)}.day.orcado{background:none;box-shadow:inset 0 0 0 2px var(--acc)}.day.outro{background:var(--soft);color:var(--ink)}
+.pay{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:4px}
+.tag{font-size:14px;font-weight:600}.tag.pago{color:var(--ok)}.tag.atraso{color:var(--red)}.tag.orcado{color:var(--wait)}.tag.confirmado,.tag.cancelado{color:var(--mut)}
+.clip{width:16px;height:16px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;margin-left:6px;vertical-align:-2px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.line b{white-space:nowrap}.line span{color:var(--ink)}
+section>.line:first-child{border:0}
+/* cartão branco: o que precisa saltar aos olhos no fundo preto */
+.light{--card:#f2f3f0;--ink:#0b0c0b;--soft:#dfe2db;--mut:#555b52;--line:#d3d7ce;--ok:#44543d;--red:#a5341f;--wait:#0b0c0b;color:var(--ink)}
+.light :focus-visible{outline-color:#4b5a45}.light .day.outro{background:#0b0c0b;color:#f2f3f0}.light .day.orcado{box-shadow:inset 0 0 0 2px #6f8766}
+.light+.two .main{background:var(--acc)}
+.next .row{grid-template-columns:68px minmax(0,1fr);gap:16px;padding:16px 0;align-items:center}.next .day{font-size:15px;padding:11px 0}.next .day b{font-size:32px}.next strong{font-family:var(--t);font-size:21px;line-height:1.2;margin-bottom:2px}
+/* ano */
+.sum{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:14px;margin-top:10px}.sum b{display:block;font-size:20px;white-space:nowrap}.sum span{font-size:14px;color:var(--mut)}
+.year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.year button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--card);padding:10px;text-align:left;min-height:112px;border-radius:12px}.year .now{box-shadow:inset 0 0 0 2px var(--ink)}
+.year strong{display:flex;justify-content:space-between}.year strong i{font-style:normal;color:var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px}.mini i{aspect-ratio:1;border-radius:3px;background:var(--soft)}.mini .confirmado{background:var(--rec)}.mini .orcado{background:none;box-shadow:inset 0 0 0 1px var(--acc)}.mini .outro{background:#858b82}
+/* financeiro */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin-top:10px}.seg button{min-height:44px;background:none}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.big{font-size:42px;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:400;color:var(--mut)}th,td{text-align:right;padding:9px 0;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+/* formulário */
+label:not(.btn),.lab{display:block;margin:16px 0 0;font-weight:600;font-size:15px}section>label:first-child{margin-top:2px}
+input,select,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:11px 12px;border:1px solid #6b7168;border-radius:10px;background:var(--card);font-size:16px;font-weight:400}
+input:not([type=file]),select,textarea{-webkit-appearance:none;appearance:none}
+select{background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center/12px;padding-right:34px;text-overflow:ellipsis}
+textarea{min-height:110px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.top{margin-top:12px}
+.err{color:var(--red);font-weight:600}
+.acts{display:grid;gap:10px;margin-top:16px}.quick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.quick .btn{flex:1 0 auto;padding:10px 12px}
+dl{margin:0}dl div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:9px 0}dl div+div{border-top:1px solid var(--line)}dt{color:var(--mut)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#doc{margin:14px 0}#doc canvas,#doc img{display:block;width:100%;height:auto;margin-bottom:10px;background:#fff;border-radius:6px}
+/* assinatura */
+.pad{display:block;width:100%;height:min(46vh,320px);background:#fff;border:2px solid var(--acc);border-radius:10px;touch-action:none;margin:10px 0 0}
+.sig{display:block;width:100%;max-height:170px;background:#fff;border-radius:10px;border:1px solid var(--line)}
+/* barra */
+.bar{position:fixed;z-index:2;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.bar div{max-width:600px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.bar button{flex-direction:column;gap:2px;padding:4px 0;background:none;font-size:13px;color:var(--mut)}.bar [aria-current]{color:var(--ink)}
+.bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar .main{background:var(--acc);color:var(--bg);width:54px;height:54px;border-radius:50%;margin:auto}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px;width:min(400px,calc(100vw - 32px))}dialog::backdrop{background:#000a}
+#toast{position:fixed;z-index:3;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top));pointer-events:none;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;text-align:center;font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="bar" id="bar"><div>
+<button data-go="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Agenda</button>
+<button data-go="ano"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>Ano</button>
+<button class="main" data-go="form" aria-label="Novo compromisso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button data-go="financeiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.500 7.500c-.8-1.500-2.500-2-4.500-2-2.500 0-4.500 1-4.500 3.200 0 4.600 9.500 2 9.500 6.800 0 2.200-2.200 3.300-5 3.300-2.300 0-4.200-.8-5-2.500"/></svg>Financeiro</button>
+<button data-go="mais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Mais</button>
+</div></nav>
+<dialog id="dlg"><p id="dlgt"></p><div class="acts"><button class="main" id="dlgy"></button><button id="dlgn">Voltar</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
