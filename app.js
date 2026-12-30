@@ -306,7 +306,7 @@ const setup = {
           ({rev, lost} = await pull(url));
         }
         localStorage.setItem('nuvem', JSON.stringify({url, rev, aparelho: uid(), pend: true, desde: Date.now()}));
-        show({name: 'mais', tab: 'mais'}); await push();
+        show({name: 'mais', tab: 'mais'}); await push(); await inbox(true);
         if (lost !== null) pulled(lost); else if (!conf().pend) toast('Planilha ligada');
       } catch (x) { fail(x.rede ? 'Não consegui falar com o Google. Confira a internet e se, na implantação, o acesso ficou como "Qualquer pessoa".' : x.msg || FULL); }
       finally { b.textContent = 'Ligar'; }
@@ -571,6 +571,34 @@ async function push() {
   } catch (x) { patch({pend: true, erro: x.rede ? '' : x.msg || 'Não consegui salvar na nuvem.', conflito: !!x.conflito}); }
   pushing = false; paint();
 }
+// Aba "Entrada" da planilha: cada linha nova vira um compromisso neste app.
+const ENTRADA = ['Data', 'Início', 'Fim', 'Tipo', 'O que é', 'Cliente', 'WhatsApp', 'Local', 'Valor', 'Observações', 'Situação', 'Código'];
+let inboxAt = 0;
+function fromRow(l) {
+  const d = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(l['Data'] || ''), dia = d ? `${d[3]}-${pad(d[2])}-${pad(d[1])}` : l['Data'] || '';
+  const h = v => { const m = /^(\d{1,2})(?::|h)?(\d{2})?/i.exec(v || ''); return m ? `${pad(m[1])}:${m[2] || '00'}` : ''; };
+  const tipo = Object.keys(TIPOS).find(k => plain(TIPOS[k]) === plain(l['Tipo'] || 'Trabalho')), valor = cents(l['Valor'] || '');
+  if (!okDate(dia)) return 'Confira a data';
+  if (!l['O que é']) return 'Falta dizer o que é';
+  if (!tipo) return 'Confira o tipo';
+  if (isNaN(valor)) return 'Confira o valor';
+  return clean({id: 'e' + l['Código'], tipo, titulo: l['O que é'], cliente: l['Cliente'], fone: l['WhatsApp'], data: dia, inicio: h(l['Início']), fim: h(l['Fim']), local: l['Local'], valor, obs: l['Observações'], status: 'confirmado', vence: '', pagamentos: []});
+}
+async function inbox(force) {
+  const c = conf(); if (!c || c.conflito || document.hidden || (!force && Date.now() - inboxAt < 30000)) return;
+  inboxAt = Date.now();
+  try {
+    const {linhas} = await api('entrada', {colunas: ENTRADA}), ops = [], situacao = {};
+    for (const l of linhas) {
+      const j = fromRow(l), id = l['Código'];
+      if (typeof j === 'string') { situacao[id] = j; continue; }
+      if (!find(j.id)) ops.push(['jobs', j]);
+      situacao[id] = 'No app';
+    }
+    if (ops.length) { await save(...ops); if (TABS.includes(view.name) && document.activeElement?.id !== 'q') render(); toast(plural(ops.length, 'compromisso novo na agenda', 'compromissos novos na agenda')); }
+    if (linhas.length) await api('entrou', {colunas: ENTRADA, situacao});
+  } catch {} // sem internet: tenta de novo na próxima abertura
+}
 // Junta a nuvem com este aparelho. Item que existe nos dois fica como está na nuvem.
 async function pull(url = conf().url) {
   const r = await api('trazer', {}, url), {js, gs} = parse(r.dados), ops = [...js.map(j => ['jobs', j]), ...gs.map(g => ['gastos', g])]; let lost = 0;
@@ -596,14 +624,14 @@ function cloudWarn() {
   return t && `<button class="warn" data-go="mais">${t} ›</button>`;
 }
 function paint() { const a = $('#cloud'), b = $('#cwarn'); if (a) a.innerHTML = cloudCard(); if (b) b.innerHTML = cloudWarn(); }
-addEventListener('online', () => { if (conf()?.pend) push(); });
-document.addEventListener('visibilitychange', () => { const c = conf(); if (c?.pend && !c.conflito) push(); });
+addEventListener('online', () => { if (conf()?.pend) push(); inbox(); });
+document.addEventListener('visibilitychange', () => { const c = conf(); if (c?.pend && !c.conflito) push(); inbox(); });
 
 // ---------- ações ----------
 const step = (cur, b, k) => { const n = +b.dataset.n; return k ? cur + n : shift(cur, n); };
 const acts = {
   mes(b) { month = step(month, b); picked = ''; render(); },
-  cloudNow() { return push(); },
+  async cloudNow() { await push(); await inbox(true); },
   async cloudJoin() {
     if (!await ask('Juntar este aparelho com a nuvem? O que mudou nos dois fica como está na nuvem.', 'Juntar')) return;
     try { const r = await pull(); patch({rev: r.rev, conflito: false, erro: ''}); pulled(r.lost); await push(); } catch (x) { toast(x.msg || 'Sem conexão com a nuvem. Tente de novo.'); }
@@ -671,6 +699,7 @@ async function samples(full) {
   try { history.replaceState(view, ''); } catch {}
   render();
   if (conf()?.pend) push();
+  inbox();
   if (!db) toast('Este navegador não deixou guardar os dados.');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

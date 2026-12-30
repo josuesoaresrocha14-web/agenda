@@ -44,6 +44,30 @@ const ACOES = {
     memo.setProperties({rev: nova, aparelho: p.aparelho, itens: String(p.dados.trabalhos.length)});
     return {ok: true, rev: nova, planilha: planilha().getUrl(), faltam: p.dados.arquivos.map(a => a.id).filter(id => !arquivo('anexo_' + id))};
   },
+  // Linhas da aba Entrada que o app ainda não leu.
+  entrada(p) {
+    const s = entrada(p.colunas), n = s.getLastRow() - 1;
+    if (n < 1) return {ok: true, linhas: []};
+    const area = s.getRange(2, 1, n, s.getLastColumn()), titulos = s.getRange(1, 1, 1, s.getLastColumn()).getDisplayValues()[0];
+    const cod = titulos.indexOf('Código'), sit = titulos.indexOf('Situação'), linhas = [];
+    if (cod < 0 || sit < 0) throw new Error('A aba Entrada perdeu os títulos Código ou Situação');
+    area.getDisplayValues().forEach((v, i) => {
+      if (v[sit].trim() || !v.some((x, k) => k !== cod && x.trim())) return;
+      if (!v[cod]) s.getRange(i + 2, cod + 1, 1, 1).setValues([[v[cod] = Utilities.getUuid()]]);
+      const o = {}; titulos.forEach((t, k) => { o[t] = v[k].trim(); });
+      linhas.push(o);
+    });
+    return {ok: true, linhas: linhas};
+  },
+  // Escreve na coluna Situação o que o app fez com cada linha.
+  entrou(p) {
+    const s = entrada(p.colunas), n = s.getLastRow() - 1, titulos = s.getRange(1, 1, 1, s.getLastColumn()).getDisplayValues()[0];
+    if (n < 1) return {ok: true};
+    s.getRange(2, titulos.indexOf('Código') + 1, n, 1).getDisplayValues().forEach((v, i) => {
+      if (Object.prototype.hasOwnProperty.call(p.situacao, v[0])) s.getRange(i + 2, titulos.indexOf('Situação') + 1, 1, 1).setValues([[p.situacao[v[0]]]]);
+    });
+    return {ok: true};
+  },
   anexo(p) {
     if (!arquivo('anexo_' + p.id)) {
       const f = subpasta('Arquivos').createFile(Utilities.newBlob(Utilities.base64Decode(p.conteudo), p.tipo || 'application/octet-stream', p.nome));
@@ -104,6 +128,15 @@ function planilha() {
   DriveApp.getFileById(aberta.getId()).moveTo(pasta());
   memo.setProperty('planilha', aberta.getId());
   return aberta;
+}
+function entrada(colunas) {
+  let s = planilha().getSheetByName('Entrada');
+  if (s) return s;
+  s = planilha().insertSheet('Entrada', planilha().getSheets().length);
+  s.getRange(1, 1, s.getMaxRows(), colunas.length).setNumberFormat('@');
+  s.getRange(1, 1, 1, colunas.length).setValues([colunas]).setFontWeight('bold').setBackground('#a9bda0').setFontColor('#0b0c0b');
+  s.setFrozenRows(1);
+  return s;
 }
 const FORMATO = {data: 'dd/mm/yyyy', dinheiro: '"R$" #,##0.00', texto: '@'};
 // aba: {nome, colunas: [[título, tipo]], linhas}

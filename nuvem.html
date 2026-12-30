@@ -6,7 +6,7 @@ body{margin:0;background:#0b0c0b;color:#f2f3f0;font:18px/1.55 Figtree,system-ui,
 h1,h2{font-family:'Hanken Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}h1{font-size:clamp(32px,6vw,46px);margin:0 0 12px}h2{font-size:24px;margin:44px 0 10px}
 p{margin:10px 0}ol{padding-left:1.3em;margin:10px 0}li{margin:10px 0;padding-left:4px}li::marker{color:#a9bda0;font-weight:600}a{color:#a9bda0}.m{color:#a8ada5}
 .b{display:inline-flex;align-items:center;min-height:50px;border:0;border-radius:10px;padding:10px 22px;background:#f2f3f0;color:#0b0c0b;font:600 17px Figtree,system-ui;text-decoration:none;cursor:pointer}.b.g{background:#a9bda0}:focus-visible{outline:3px solid #a9bda0;outline-offset:3px}
-textarea{width:100%;height:150px;margin-top:14px;background:#161916;color:#a8ada5;border:1px solid #2b2f2a;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace;box-sizing:border-box}
+input{width:100%;min-height:52px;background:#161916;color:#f2f3f0;border:1px solid #6b7168;border-radius:10px;padding:12px;font:17px Figtree,system-ui;box-sizing:border-box}[hidden]{display:none}textarea{width:100%;height:150px;margin-top:14px;background:#161916;color:#a8ada5;border:1px solid #2b2f2a;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace;box-sizing:border-box}
 </style></head><body><main>
 <h1>Ligar a agenda à planilha</h1><p>Faça uma vez só, em um computador, com a conta Google onde você quer guardar a agenda.</p>
 <h2>1. Copie o código</h2><p><button class="b g" id="c">Copiar código</button> <span id="s" role="status"></span></p><textarea id="t" readonly aria-label="Código para copiar"></textarea>
@@ -14,10 +14,15 @@ textarea{width:100%;height:150px;margin-top:14px;background:#161916;color:#a8ada
 <h2>3. Publique para o seu app</h2><ol><li>Clique em <b>Implantar</b>, no alto, e em <b>Nova implantação</b>.</li><li>Clique na engrenagem e escolha <b>App da Web</b>.</li><li>Em "Executar como", deixe <b>Eu</b>.</li><li>Em "Quem pode acessar", escolha <b>Qualquer pessoa</b>.</li><li>Clique em <b>Implantar</b>.</li></ol>
 <p class="m">"Qualquer pessoa" significa qualquer pessoa que tenha o endereço secreto. Por isso, não mostre esse endereço a ninguém.</p>
 <h2>4. Autorize</h2><ol><li>Clique em <b>Autorizar acesso</b> e escolha a sua conta.</li><li>O Google avisa que não verificou o app. É normal, porque o código roda só na sua conta. Clique em <b>Avançado</b> e em <b>Acessar</b>, no fim da tela.</li><li>Permita o acesso ao Drive e às planilhas.</li></ol>
-<h2>5. Ligue no celular</h2><ol><li>Copie o endereço de <b>App da Web</b>, que termina em <b>/exec</b>, e mande para você mesmo.</li><li>No celular, abra a agenda pelo ícone, vá em <b>Mais</b> e toque em <b>Ligar planilha</b>.</li><li>Cole o endereço e toque em <b>Ligar</b>.</li></ol>
+<h2>5. Teste aqui</h2><p>Copie o endereço de <b>App da Web</b>, que termina em <b>/exec</b>, e cole abaixo. Ele não fica guardado nesta página.</p>
+<p><input id="u" type="url" autocomplete="off" placeholder="https://script.google.com/…/exec" aria-label="Endereço do Google"></p><p><button class="b g" id="v">Testar</button></p><p id="w" role="status"></p><p id="z" hidden><a class="b" id="k" target="_blank" rel="noopener">Mandar para mim no WhatsApp</a></p>
+<h2>6. Ligue no celular</h2><ol><li>Abra no celular a mensagem com o endereço e copie.</li><li>No celular, abra a agenda pelo ícone, vá em <b>Mais</b> e toque em <b>Ligar planilha</b>.</li><li>Cole o endereço e toque em <b>Ligar</b>.</li></ol>
 <p>A pasta "Agenda Josué Soares" aparece no seu Google Drive, com a planilha dentro.</p>
 </main><script>
 const t=document.getElementById('t'),s=document.getElementById('s');
 fetch('nuvem.gs').then(r=>r.ok?r.text():Promise.reject()).then(x=>t.value=x).catch(()=>s.textContent='Não carregou. Atualize a página.');
 document.getElementById('c').onclick=async()=>{if(!t.value)return;try{await navigator.clipboard.writeText(t.value);s.textContent='Copiado'}catch{t.select();s.textContent='Código marcado. Aperte Ctrl e C.'}};
+const g=i=>document.getElementById(i);
+g('v').onclick=async()=>{const u=g('u').value.trim(),w=g('w');g('z').hidden=true;if(!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(u)){w.textContent='Este não é o endereço certo. Ele começa com https://script.google.com e termina em /exec.';return}
+w.textContent='Testando…';try{const r=await(await fetch(u,{method:'POST',body:JSON.stringify({acao:'ver'})})).json();if(!r.ok)throw 0;w.textContent='Funcionou. Agora mande o endereço para o seu celular.';g('k').href='https://wa.me/?text='+encodeURIComponent(u);g('z').hidden=false}catch{w.textContent='Não funcionou. Confira se "Quem pode acessar" ficou como Qualquer pessoa e se você autorizou o acesso no passo 4.'}};
 </script></body></html>
