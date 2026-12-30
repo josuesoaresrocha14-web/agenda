@@ -151,9 +151,9 @@ const nav = (label, act, what) => `<div class="head nav"><button data-act="${act
 const line = (a, b, c = '') => `<div class="line ${c}"><span>${a}</span><b>${b}</b></div>`;
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const grid = (m, cell) => { const f = day(m + '-01'), n = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate(); return '<span></span>'.repeat(f.getDay()) + Array.from({length: n}, (_, i) => cell(`${m}-${pad(i + 1)}`, i + 1)).join(''); };
-// Cor do dia: trabalho confirmado vence orçado; outros compromissos ganham um ponto. Cancelado não ocupa o dia.
-const mark = s => { const l = S.jobs.filter(j => j.data === s && inKind(j)), w = l.filter(work); return [w.some(j => j.status === 'confirmado') ? 'confirmado' : w.some(j => j.status === 'orcado') ? 'orcado' : '', l.some(j => !work(j))]; };
-const markText = ([w, o]) => (w ? `, trabalho ${STATUS[w].toLowerCase()}` : '') + (o ? ', outro compromisso' : '');
+// Dia ocupado (qualquer compromisso confirmado) vence o orçado. Cancelado não ocupa o dia.
+const mark = s => { const l = S.jobs.filter(j => j.data === s && inKind(j)); return l.some(j => j.status === 'confirmado') ? 'ocupado' : l.some(j => j.status === 'orcado') ? 'orcado' : ''; };
+const markText = k => k ? `, ${k === 'ocupado' ? 'ocupado' : 'em orçamento'}` : '';
 const kinds = () => `<div class="kinds" role="group" aria-label="Mostrar">${[['', 'Tudo'], ...Object.entries(TIPOS)].map(([k, v]) => `<button data-act="kind" data-k="${k}" aria-pressed="${k === kind}">${v}</button>`).join('')}</div>`;
 
 const field = (o, id, label, type = 'text', extra = '') => `<label for="${id}">${label}<input id="${id}" type="${type}" value="${esc(o[id])}" autocomplete="off" ${extra}></label>`;
@@ -169,8 +169,8 @@ const views = {
     ${window.claude ? '<p class="mut small">Versão de teste, com exemplos. Não use ainda para compromissos de verdade.</p>' : ''}
     <div id="cwarn">${cloudWarn()}</div>${kinds()}
     <section>${nav(monthName(month), 'mes', 'Mês')}
-    <div class="cal">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<small>${d}</small>`).join('')}${grid(month, (s, d) => { const k = mark(s); return `<button data-act="pick" data-d="${s}" aria-pressed="${s === picked}" aria-label="${fmt(s, {day: 'numeric', month: 'long'})}${markText(k)}" class="${k[0]} ${k[1] ? 'mais' : ''} ${s === t ? 'today' : ''} ${s === picked ? 'sel' : ''}">${d}</button>`; })}</div>
-    <p class="key small"><span class="confirmado">Trabalho</span><span class="orcado">Orçado</span><span class="outro">Outro compromisso</span></p></section>
+    <div class="cal">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<small>${d}</small>`).join('')}${grid(month, (s, d) => { const k = mark(s); return `<button data-act="pick" data-d="${s}" aria-pressed="${s === picked}" aria-label="${fmt(s, {day: 'numeric', month: 'long'})}${markText(k)}" class="${k} ${s === t ? 'today' : ''} ${s === picked ? 'sel' : ''}">${d}</button>`; })}</div>
+    <p class="key small"><span class="ocupado">Ocupado</span><span class="orcado">Em orçamento</span></p></section>
     ${next && !picked ? soon(next, work(next) ? 'Próximo trabalho' : 'Próximo compromisso') + (nextJob && nextJob !== next ? soon(nextJob, 'Próximo trabalho') : '') : ''}
     <h2>${picked ? cap(longDate(picked)) : 'Tudo em ' + fmt(month + '-01', {month: 'long'})}</h2>
     ${list.length ? `<section class="list light">${list.map(row).join('')}</section>` : `<p class="mut">${picked ? 'Dia livre.' : 'Nada marcado neste mês.'}</p>`}
@@ -181,7 +181,7 @@ const views = {
     const ot = l.filter(j => !work(j)).length, sums = [...(!kind || kind === 'trabalho' ? [[ok.length, ok.length === 1 ? 'trabalho' : 'trabalhos'], [w.filter(j => j.status === 'orcado').length, 'em orçamento']] : []), ...(kind === 'trabalho' ? [] : [[ot, kind ? (ot === 1 ? 'compromisso' : 'compromissos') : ot === 1 ? 'outro' : 'outros']])];
     return `<div class="head"><h1>Ano</h1></div>${kinds()}<section>${nav(year, 'anoN', 'Ano')}
     <div class="sum">${sums.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')}</div></section>
-    <div class="year">${Array.from({length: 12}, (_, i) => { const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'short'}).replace('.', ''))}<i>${n ? plural(n, 'marcado', 'marcados') : ''}</i></strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => `<i class="${(([w, o]) => w || (o ? 'outro' : ''))(mark(s))}${s === today() ? ' hoje' : ''}">${d}</i>`)}</span></button>`; }).join('')}</div>
+    <div class="year">${Array.from({length: 12}, (_, i) => { const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'short'}).replace('.', ''))}<i>${n ? plural(n, 'marcado', 'marcados') : ''}</i></strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => `<i class="${mark(s)}${s === today() ? ' hoje' : ''}">${d}</i>`)}</span></button>`; }).join('')}</div>
     <h2>${kind ? TIPOS[kind] : 'Tudo'} em ${year}</h2>
     <input id="q" type="search" placeholder="Buscar por nome, cliente ou local" aria-label="Buscar no ano" value="${esc(query)}"><div id="ylist">${yearList()}</div>`;
   },

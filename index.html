@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="fonts.css">
 <style>
-:root{color-scheme:dark;--bg:#0b0c0b;--card:#161916;--ink:#f2f3f0;--soft:#2a2e29;--mut:#a8ada5;--line:#2b2f2a;--acc:#a9bda0;--red:#eb9d8e;--rec:#a9bda0;--ok:#a9bda0;--wait:#f2f3f0;--t:'Hanken Grotesk',-apple-system,system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0b0c0b;--card:#161916;--ink:#f2f3f0;--soft:#2a2e29;--mut:#a8ada5;--line:#2b2f2a;--busy:#d98f5c;--acc:#a9bda0;--red:#eb9d8e;--rec:#a9bda0;--ok:#a9bda0;--wait:#f2f3f0;--t:'Hanken Grotesk',-apple-system,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 /* faixa atrás do relógio do iPhone, para a tela não passar por baixo dele */
@@ -39,12 +39,11 @@ button,.btn{min-height:46px;border:0;border-radius:10px;padding:10px 16px;backgr
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px}
 .cal small{font-size:13px;color:var(--mut);padding:4px 0}
 .cal button{min-height:44px;padding:0;background:none;font-weight:500}
-.cal button{position:relative;border:2px solid transparent}.cal .confirmado{background:var(--acc);color:var(--bg);font-weight:700}
+.cal button{position:relative;border:2px solid transparent}.cal .ocupado{background:var(--busy);color:var(--bg);font-weight:700}
 .cal .orcado{border-color:var(--acc);font-weight:700}
-.cal .mais:after{content:"";position:absolute;bottom:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:currentColor}
 .cal .today{box-shadow:inset 0 0 0 2px var(--ink)}
 .cal .sel{outline:3px solid var(--ink);outline-offset:1px}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mut);margin:12px 0 0}.key span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--rec)}.key .orcado:before{background:none;box-sizing:border-box;border:2px solid var(--acc)}.key .outro:before{width:6px;height:6px;border-radius:50%;background:var(--ink);vertical-align:3px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mut);margin:12px 0 0}.key span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--busy)}.key .orcado:before{background:none;box-sizing:border-box;border:2px solid var(--acc)}
 .kinds{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}.kinds::-webkit-scrollbar{display:none}.kinds button{flex:1 0 auto;min-height:44px;padding:0 9px;font-size:15px;background:none;border:1px solid var(--line);color:var(--mut)}.kinds [aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:15px}.tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.tipos label:not(.btn){position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;border:1px solid #6b7168;border-radius:10px;cursor:pointer}.tipos input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}.tipos label:not(.btn):has(:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}.tipos label:has(:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
 /* linhas */
@@ -70,7 +69,7 @@ button:disabled{opacity:.6}.warn{width:100%;margin-top:10px;background:none;bord
 .year{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .year button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--card);padding:10px;text-align:left;min-height:112px;border-radius:12px}.year .now{box-shadow:inset 0 0 0 2px var(--ink)}
 .year strong{display:flex;justify-content:space-between}.year strong{align-items:baseline}.year strong i{font-style:normal;font-size:12px;color:var(--acc)}
-.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center}.mini small{font-size:11px;font-weight:500;color:var(--mut)}.mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font:500 12px/1 Figtree,system-ui;color:var(--ink)}.mini .confirmado,.mini .outro{color:var(--bg);font-weight:700}.mini .hoje{outline:1.5px solid var(--ink)}.mini .confirmado{background:var(--rec)}.mini .orcado{background:none;box-shadow:inset 0 0 0 1px var(--acc)}.mini .outro{background:var(--ink)}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center}.mini small{font-size:11px;font-weight:500;color:var(--mut)}.mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font:500 12px/1 Figtree,system-ui;color:var(--ink)}.mini .ocupado{background:var(--busy);color:var(--bg);font-weight:700}.mini .hoje{outline:1.5px solid var(--ink)}.mini .orcado{background:none;box-shadow:inset 0 0 0 1px var(--acc)}
 /* financeiro */
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin-top:10px}.seg button{min-height:44px;background:none}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .big{font-size:42px;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px}
