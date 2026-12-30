@@ -142,7 +142,7 @@ const state = j => !work(j) ? `<span class="tag confirmado">${TIPOS[j.tipo]}</sp
   : due(j) ? `<span class="tag ${late(j) ? 'atraso' : 'confirmado'}">${late(j) ? 'Atrasado' : 'Falta'} ${money(due(j))}</span>` : '<span class="tag confirmado">Confirmado</span>';
 const clip = j => files(j.id).length ? '<svg class="clip" viewBox="0 0 24 24" role="img" aria-label="Tem arquivo anexado"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.3 3.3 0 014.7 4.7l-8.500 8.500a1.700 1.700 0 01-2.400-2.400L14.500 7"/></svg>' : '';
 const row = j => `<button class="row" data-go="job" data-id="${esc(j.id)}">
-  <span class="day ${work(j) ? j.status : 'outro'}"><b>${+j.data.slice(8)}</b>${fmt(j.data, {weekday: 'short'}).replace('.', '')}</span>
+  <span class="day k-${j.tipo} ${work(j) ? j.status : 'outro'}"><b>${+j.data.slice(8)}</b>${fmt(j.data, {weekday: 'short'}).replace('.', '')}</span>
   <span class="mid"><strong>${esc(j.titulo)}${clip(j)}</strong><span class="mut small">${esc([work(j) ? j.cliente : j.local, hours(j)].filter(Boolean).join(' · '))}</span>
   <span class="pay">${cash() && j.valor ? `<b>${money(j.valor)}</b>` : ''}${state(j)}</span></span></button>`;
 const monthName = m => cap(fmt(m + '-01', {month: 'long', year: 'numeric'}));
@@ -151,10 +151,13 @@ const nav = (label, act, what) => `<div class="head nav"><button data-act="${act
 const line = (a, b, c = '') => `<div class="line ${c}"><span>${a}</span><b>${b}</b></div>`;
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const grid = (m, cell) => { const f = day(m + '-01'), n = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate(); return '<span></span>'.repeat(f.getDay()) + Array.from({length: n}, (_, i) => cell(`${m}-${pad(i + 1)}`, i + 1)).join(''); };
-// Dia ocupado (qualquer compromisso confirmado) vence o orçado. Cancelado não ocupa o dia.
-const mark = s => { const l = S.jobs.filter(j => j.data === s && inKind(j)); return l.some(j => j.status === 'confirmado') ? 'ocupado' : l.some(j => j.status === 'orcado') ? 'orcado' : ''; };
-const markText = k => k ? `, ${k === 'ocupado' ? 'ocupado' : 'em orçamento'}` : '';
-const kinds = () => `<div class="kinds" role="group" aria-label="Mostrar">${[['', 'Tudo'], ...Object.entries(TIPOS)].map(([k, v]) => `<button data-act="kind" data-k="${k}" aria-pressed="${k === kind}">${v}</button>`).join('')}</div>`;
+// Cada tipo tem a sua cor. Dia com mais de um tipo divide o quadrado. Confirmado vence o orçado; cancelado não ocupa o dia.
+const mark = s => {
+  const l = S.jobs.filter(j => j.data === s && inKind(j)), k = Object.keys(TIPOS).filter(t => l.some(j => j.tipo === t && j.status === 'confirmado')), n = 100 / k.length;
+  if (!k.length) return l.some(j => j.status === 'orcado') ? {css: 'orcado', text: ', trabalho em orçamento'} : {css: '', text: ''};
+  return {css: `ocupado k-${k[0]}`, text: `, ocupado: ${k.map(t => TIPOS[t]).join(', ')}`, style: k.length > 1 ? `background:linear-gradient(135deg,${k.map((t, i) => `var(--${t}) ${i * n}% ${(i + 1) * n}%`).join(',')})` : ''};
+};
+const kinds = () => `<div class="kinds" role="group" aria-label="Mostrar">${[['', 'Tudo'], ...Object.entries(TIPOS)].map(([k, v]) => `<button data-act="kind" data-k="${k}" ${k ? `class="k-${k}"` : ''} aria-pressed="${k === kind}">${v}</button>`).join('')}</div>`;
 
 const field = (o, id, label, type = 'text', extra = '') => `<label for="${id}">${label}<input id="${id}" type="${type}" value="${esc(o[id])}" autocomplete="off" ${extra}></label>`;
 const moneyField = (id, label, v, ph) => `<label for="${id}">${label}<input id="${id}" inputmode="decimal" autocomplete="off" placeholder="${ph}" value="${inMoney(v)}"></label>`;
@@ -169,7 +172,7 @@ const views = {
     ${window.claude ? '<p class="mut small">Versão de teste, com exemplos. Não use ainda para compromissos de verdade.</p>' : ''}
     <div id="cwarn">${cloudWarn()}</div>${kinds()}
     <section class="band">${nav(monthName(month), 'mes', 'Mês')}
-    <div class="cal">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<small>${d}</small>`).join('')}${grid(month, (s, d) => { const k = mark(s); return `<button data-act="pick" data-d="${s}" aria-pressed="${s === picked}" aria-label="${fmt(s, {day: 'numeric', month: 'long'})}${markText(k)}" class="${k} ${s === t ? 'today' : ''} ${s === picked ? 'sel' : ''}">${d}</button>`; })}</div>
+    <div class="cal">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<small>${d}</small>`).join('')}${grid(month, (s, d) => { const k = mark(s); return `<button data-act="pick" data-d="${s}" aria-pressed="${s === picked}" aria-label="${fmt(s, {day: 'numeric', month: 'long'})}${k.text}" style="${k.style || ''}" class="${k.css} ${s === t ? 'today' : ''} ${s === picked ? 'sel' : ''}">${d}</button>`; })}</div>
     ${kind === 'trabalho' ? '<p class="key small"><span class="ocupado">Ocupado</span><span class="orcado">Em orçamento</span></p>' : ''}</section>
     ${next && !picked ? soon(next, work(next) ? 'Próximo trabalho' : 'Próximo compromisso') + (nextJob && nextJob !== next ? soon(nextJob, 'Próximo trabalho') : '') : ''}
     <h2>${picked ? cap(longDate(picked)) : 'Tudo em ' + fmt(month + '-01', {month: 'long'})}</h2>
@@ -179,7 +182,7 @@ const views = {
   ano() {
     const l = S.jobs.filter(j => j.data.startsWith(year + '-') && inKind(j)), w = works().filter(j => j.data.startsWith(year + '-')), ok = w.filter(j => j.status === 'confirmado');
     return `<div class="head"><h1>Ano</h1></div>${kinds()}<section class="band">${nav(year, 'anoN', 'Ano')}${kind === 'trabalho' ? `<div class="sum"><div><b>${ok.length}</b><span>${ok.length === 1 ? 'trabalho' : 'trabalhos'}</span></div><div><b>${w.filter(j => j.status === 'orcado').length}</b><span>em orçamento</span></div></div>` : ''}</section>
-    ${[0, 6].map(half => `<h2>${half ? '2º' : '1º'} semestre</h2><div class="year">${Array.from({length: 6}, (_, k) => { const i = half + k; const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${n ? 'has' : ''} ${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'long'}))}${n ? `<i>${n}</i>` : ''}</strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => `<i class="${mark(s)}${s === today() ? ' hoje' : ''}">${d}</i>`)}</span></button>`; }).join('')}</div>`).join('')}
+    ${[0, 6].map(half => `<h2>${half ? '2º' : '1º'} semestre</h2><div class="year">${Array.from({length: 6}, (_, k) => { const i = half + k; const m = `${year}-${pad(i + 1)}`, n = l.filter(j => j.data.startsWith(m) && j.status !== 'cancelado').length; return `<button data-act="abrirMes" data-m="${m}" class="${n ? 'has' : ''} ${m === today().slice(0, 7) ? 'now' : ''}" aria-label="${monthName(m)}, ${plural(n, 'compromisso', 'compromissos')}"><strong>${cap(fmt(m + '-01', {month: 'long'}))}${n ? `<i>${n}</i>` : ''}</strong><span class="mini">${[...'DSTQQSS'].map(d => `<small>${d}</small>`).join('')}${grid(m, (s, d) => { const k = mark(s); return `<i class="${k.css}${s === today() ? ' hoje' : ''}" style="${k.style || ''}">${d}</i>`; })}</span></button>`; }).join('')}</div>`).join('')}
     <h2>${kind ? TIPOS[kind] : 'Tudo'} em ${year}</h2>
     <input id="q" type="search" placeholder="Buscar por nome, cliente ou local" aria-label="Buscar no ano" value="${esc(query)}"><div id="ylist">${yearList()}</div>`;
   },
@@ -195,7 +198,7 @@ const views = {
   form() {
     const j = find(view.id) || {tipo: kind || 'trabalho', data: view.d || today(), status: 'confirmado', pagamentos: []};
     return `${back(view.id ? {name: 'job', id: view.id} : null)}<h1>${view.id ? 'Editar' : 'Novo compromisso'}</h1><form id="f" novalidate>
-    <section><fieldset><legend>Tipo</legend><div class="tipos">${Object.entries(TIPOS).map(([k, v]) => `<label><input type="radio" name="tipo" value="${k}" ${k === j.tipo ? 'checked' : ''}>${v}</label>`).join('')}</div></fieldset>${field(j, 'titulo', 'O que é')}<div data-w>${field(j, 'cliente', 'Cliente')}${field(j, 'fone', 'WhatsApp do cliente', 'tel', 'placeholder="(00) 00000-0000"')}
+    <section><fieldset><legend>Tipo</legend><div class="tipos">${Object.entries(TIPOS).map(([k, v]) => `<label class="k-${k}"><input type="radio" name="tipo" value="${k}" ${k === j.tipo ? 'checked' : ''}>${v}</label>`).join('')}</div></fieldset>${field(j, 'titulo', 'O que é')}<div data-w>${field(j, 'cliente', 'Cliente')}${field(j, 'fone', 'WhatsApp do cliente', 'tel', 'placeholder="(00) 00000-0000"')}
     <label for="status">Situação<select id="status">${options(Object.entries(STATUS), j.status)}</select></label></div></section>
     <h2>Quando e onde</h2><section>${field(j, 'data', 'Data', 'date')}<p class="small err" id="clash" role="status"></p><div class="two">${field(j, 'inicio', 'Início', 'time')}${field(j, 'fim', 'Fim', 'time')}</div>${field(j, 'local', 'Local')}</section>
     <div data-w><h2>Valores</h2><section>${moneyField('valor', 'Valor combinado (R$)', j.valor, '1.500,00')}${view.id ? '' : moneyField('sinal', 'Sinal já recebido (R$)', 0, '0,00')}${field(j, 'vence', 'Receber até (opcional)', 'date')}</section></div>
