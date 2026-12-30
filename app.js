@@ -61,7 +61,7 @@ async function save(...ops) {
     if (n === 'dados') { if (!db) x === id ? mem.delete(id) : mem.set(id, x); continue; }
     S[n] = S[n].filter(o => o.id !== id); if (x !== id) S[n].push(x);
   }
-  sort();
+  sort(); touch();
 }
 const sort = () => {
   S.jobs.sort((a, b) => (a.data + (a.inicio || '')).localeCompare(b.data + (b.inicio || '')));
@@ -154,7 +154,7 @@ const views = {
     const soon = (j, title) => { const n = Math.round((day(j.data) - day(t)) / 864e5); return `<h2>${title} <span class="mut">${n === 0 ? 'é hoje' : n === 1 ? 'é amanhã' : `em ${n} dias`}</span></h2><section class="list light next">${row(j)}</section>`; };
     return `<div class="head"><div class="brand">${symbol}<h1>Agenda</h1></div>${month !== t.slice(0, 7) || picked ? '<button data-act="hoje">Hoje</button>' : ''}</div>
     ${window.claude ? '<p class="mut small">Versão de teste, com exemplos. Não use ainda para compromissos de verdade.</p>' : ''}
-    ${kinds()}
+    <div id="cwarn">${cloudWarn()}</div>${kinds()}
     <section>${nav(monthName(month), 'mes', 'Mês')}
     <div class="cal">${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].map(d => `<small>${d}</small>`).join('')}${grid(month, (s, d) => { const k = mark(s); return `<button data-act="pick" data-d="${s}" aria-pressed="${s === picked}" aria-label="${fmt(s, {day: 'numeric', month: 'long'})}${markText(k)}" class="${k[0]} ${k[1] ? 'mais' : ''} ${s === t ? 'today' : ''} ${s === picked ? 'sel' : ''}">${d}</button>`; })}</div>
     <p class="key small"><span class="confirmado">Trabalho</span><span class="orcado">Orçado</span><span class="outro">Outro compromisso</span></p></section>
@@ -189,8 +189,8 @@ const views = {
     <h2>Entradas e saídas</h2>${mov.length ? `<section class="list">${mov.map(x => x.k ? move(x.job.titulo, [short(x.data), x.forma], x.valor, `data-go="pay" data-job="${esc(x.job.id)}" data-id="${esc(x.id)}"`, 1) : move(x.descricao, [short(x.data), x.categoria], x.valor, `data-go="gasto" data-id="${esc(x.id)}"`)).join('')}</section>` : '<p class="mut">Nada registrado neste período.</p>'}`;
   },
   mais() {
-    return `<div class="head"><h1>Mais</h1></div><section><h2>Cópia de segurança</h2>
-    <p>Os compromissos, valores e arquivos ficam só neste aparelho. Salve uma cópia de vez em quando, para não perder nada se trocar de celular ou apagar o app.</p>
+    return `<div class="head"><h1>Mais</h1></div>${window.claude ? '' : `<section id="cloud">${cloudCard()}</section>`}<section><h2>Cópia em arquivo</h2>
+    <p>Um arquivo com tudo, para guardar onde quiser.</p>
     ${line('Trabalhos', works().length)}${line('Outros compromissos', S.jobs.length - works().length)}${line('Gastos', S.gastos.length)}${line('Arquivos', `${S.anexos.length} (${size(sum(S.anexos, a => a.tamanho))})`)}
     <p class="mut">${lastCopy()}</p>
     <div class="acts"><button class="main" data-act="export">Salvar cópia</button><label class="btn" for="file">Restaurar cópia</label><input type="file" id="file" accept=".json,application/json" hidden></div></section>
@@ -243,6 +243,11 @@ const views = {
     return `${back({name: 'job', id: a.job})}<h1 class="fname">${esc(a.nome)}</h1><div id="doc"><p class="mut">Abrindo…</p></div>
     <div class="acts"><button class="main" data-act="sendFile">Enviar ou salvar</button><button class="danger" data-act="delFile">Excluir arquivo</button></div>`;
   },
+  nuvem() {
+    return `${back({name: 'mais'})}<h1>Ligar planilha</h1><section><p>Primeiro, em um computador, abra este endereço e siga os passos:</p><p><b>${esc(location.host + location.pathname.replace(/index\.html$/, ''))}nuvem.html</b></p><p>No fim, o Google mostra um endereço que termina em /exec. Copie e cole aqui.</p></section>
+    <form id="f" novalidate><section><label for="url">Endereço do Google<input id="url" type="url" autocomplete="off" autocapitalize="off" placeholder="https://script.google.com/…/exec"></label><p class="mut small">Não mostre este endereço a ninguém. Ele dá acesso à sua agenda.</p></section>
+    <p class="err" id="err" role="alert"></p><div class="acts"><button class="main">Ligar</button></div></form>`;
+  },
   sign() {
     const j = find(view.id); if (!j) return views.agenda();
     return `${back({name: 'job', id: j.id})}<h1>Assinatura</h1>
@@ -263,7 +268,7 @@ function lastCopy() { try { const d = localStorage.getItem('copia'); return d ? 
 
 function render() {
   app.innerHTML = (views[view.name] || views.agenda)();
-  $('#bar').hidden = ['form', 'sign', 'pay', 'gasto', 'file'].includes(view.name);
+  $('#bar').hidden = ['form', 'sign', 'pay', 'gasto', 'file', 'nuvem'].includes(view.name);
   document.querySelectorAll('#bar button').forEach(b => b.dataset.go === (view.tab || view.name) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if ($('#f')) setup[view.name]();
   if (view.name === 'sign') setupPad();
@@ -289,6 +294,24 @@ function onSave(fn) {
 // Compromisso que não é trabalho não guarda cliente nem cobrança.
 const PLAIN = {cliente: '', fone: '', status: 'confirmado', vence: '', valor: 0};
 const setup = {
+  nuvem() {
+    onSave(async () => {
+      const url = val('url').replace(/[?#].*$/, ''), b = $('#f .main');
+      if (!URL_OK.test(url)) return fail('Este não é o endereço certo. Ele começa com https://script.google.com e termina em /exec.', 'url');
+      b.textContent = 'Ligando…';
+      try {
+        const v = await api('ver', {}, url); let rev = v.rev, lost = null;
+        if (v.temCopia) {
+          if (!await ask(`A nuvem já tem ${plural(v.itens, 'compromisso', 'compromissos')}. Trazer para este aparelho e juntar com o que está aqui?`, 'Trazer e juntar')) return;
+          ({rev, lost} = await pull(url));
+        }
+        localStorage.setItem('nuvem', JSON.stringify({url, rev, aparelho: uid(), pend: true, desde: Date.now()}));
+        show({name: 'mais', tab: 'mais'}); await push();
+        if (lost !== null) pulled(lost); else if (!conf().pend) toast('Planilha ligada');
+      } catch (x) { fail(x.rede ? 'Não consegui falar com o Google. Confira a internet e se, na implantação, o acesso ficou como "Qualquer pessoa".' : x.msg || FULL); }
+      finally { b.textContent = 'Ligar'; }
+    });
+  },
   form() {
     const old = find(view.id);
     const clash = () => {
@@ -477,13 +500,18 @@ async function backup() {
   for (const [i, a] of S.anexos.entries()) parts.push(new Blob([(i ? ',' : '') + JSON.stringify({...a, conteudo: await b64(await data(a.id))})]));
   return new Blob([...parts, ']}'], {type: 'application/json'});
 }
+// Confere uma cópia, vinda de arquivo ou da nuvem, e devolve só o que está certo.
+function parse(d) {
+  if (d.app !== 'agenda-trabalhos' || !Array.isArray(d.trabalhos)) throw {msg: 'A cópia está em um formato que não conheço.'};
+  return {js: d.trabalhos.map(clean).filter(Boolean),
+    gs: (d.gastos || []).filter(g => g && typeof g.id === 'string' && okDate(g.data) && int(g.valor)).map(g => ({id: g.id, data: g.data, valor: g.valor, descricao: str(g.descricao), categoria: str(g.categoria), job: str(g.job)}))};
+}
 async function restore(file) {
   if (!file) return;
   let ops, n, bad;
   try {
     const d = JSON.parse(await file.text());
-    if (d.app !== 'agenda-trabalhos' || !Array.isArray(d.trabalhos)) throw 0;
-    const js = d.trabalhos.map(clean).filter(Boolean), gs = (d.gastos || []).filter(g => g && typeof g.id === 'string' && okDate(g.data) && int(g.valor)).map(g => ({id: g.id, data: g.data, valor: g.valor, descricao: str(g.descricao), categoria: str(g.categoria), job: str(g.job)}));
+    const {js, gs} = parse(d);
     const as = (d.arquivos || []).filter(a => a && typeof a.id === 'string' && typeof a.conteudo === 'string' && !isNaN(new Date(a.em)));
     ops = [...js.map(j => ['jobs', j]), ...gs.map(g => ['gastos', g]), ...as.flatMap(a => { const buf = unb64(a.conteudo); return [['anexos', {id: a.id, job: str(a.job), nome: str(a.nome), tipo: str(a.tipo), tamanho: buf.byteLength, em: a.em}], ['dados', {id: a.id, buf}]]; })];
     n = [js.length, gs.length, as.length]; bad = d.trabalhos.length + (d.gastos || []).length + (d.arquivos || []).length - n[0] - n[1] - n[2];
@@ -493,10 +521,94 @@ async function restore(file) {
   render();
 }
 
+// ---------- planilha na nuvem (Google, pelo script de nuvem.gs) ----------
+// Guardado no aparelho: url do script, rev (última versão que este aparelho viu), pend (mudança ainda não enviada).
+const conf = () => { try { return JSON.parse(localStorage.getItem('nuvem')); } catch { return null; } };
+const patch = p => { const c = conf(); if (c) localStorage.setItem('nuvem', JSON.stringify({...c, ...p})); paint(); };
+const URL_OK = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/;
+let version = 0, pushing = false, timer;
+function touch() {
+  version++; const c = conf(); if (!c) return paint();
+  patch({pend: true, desde: c.pend ? c.desde : Date.now()});
+  clearTimeout(timer); timer = setTimeout(push, 1500);
+}
+async function api(acao, x = {}, url = conf().url) {
+  let r, j;
+  try { r = await fetch(url, {method: 'POST', body: JSON.stringify({acao, ...x}), signal: AbortSignal.timeout?.(120000)}); } catch { throw {rede: true}; }
+  try { j = await r.json(); } catch { throw {msg: 'Este endereço não respondeu como a planilha. Confira o passo a passo.'}; }
+  if (j.erro) throw {msg: 'O Google avisou: ' + j.erro};
+  return j;
+}
+// A planilha é montada aqui, para mudar as colunas sem mexer no script do Google.
+function sheets() {
+  const t = v => /^[=+]/.test(v || '') ? "'" + v : v || '', m = c => c / 100, name = id => t(find(id)?.titulo);
+  const inc = incomes().sort((a, b) => a.data.localeCompare(b.data)), months = [...new Set([...inc, ...S.gastos].map(x => x.data.slice(0, 7)))].sort();
+  return [
+    {nome: 'Agenda', colunas: [['Data', 'data'], ['Início', 'texto'], ['Fim', 'texto'], ['Tipo', 'texto'], ['O que é', 'texto'], ['Cliente', 'texto'], ['WhatsApp', 'texto'], ['Local', 'texto'], ['Situação', 'texto'], ['Valor', 'dinheiro'], ['Recebido', 'dinheiro'], ['Falta', 'dinheiro'], ['Receber até', 'data'], ['Observações', 'texto'], ['Arquivos', 'texto']],
+      linhas: S.jobs.map(j => { const w = work(j); return [j.data, j.inicio || '', j.fim || '', TIPOS[j.tipo], t(j.titulo), t(j.cliente), t(j.fone), t(j.local), w ? STATUS[j.status] : '', w ? m(j.valor) : '', w ? m(paid(j)) : '', w ? m(due(j)) : '', j.vence || '', t(j.obs), t(files(j.id).map(a => a.nome).join(', '))]; })},
+    {nome: 'Recebimentos', colunas: [['Data', 'data'], ['Trabalho', 'texto'], ['Cliente', 'texto'], ['Valor', 'dinheiro'], ['Forma', 'texto']], linhas: inc.map(p => [p.data, t(p.job.titulo), t(p.job.cliente), m(p.valor), p.forma || ''])},
+    {nome: 'Gastos', colunas: [['Data', 'data'], ['Com o quê', 'texto'], ['Tipo', 'texto'], ['Trabalho', 'texto'], ['Valor', 'dinheiro']], linhas: S.gastos.map(g => [g.data, t(g.descricao), g.categoria, name(g.job), m(g.valor)])},
+    {nome: 'Resumo', colunas: [['Mês', 'texto'], ['Recebido', 'dinheiro'], ['Gastos', 'dinheiro'], ['Saldo', 'dinheiro']], linhas: months.map(k => { const f = x => x.data.startsWith(k), a = sum(inc.filter(f), p => p.valor), b = sum(S.gastos.filter(f), g => g.valor); return [monthName(k), m(a), m(b), m(a - b)]; })}
+  ];
+}
+async function push() {
+  clearTimeout(timer); const c = conf();
+  if (!c || pushing) return;
+  pushing = true; paint();
+  try {
+    let v;
+    do {
+      v = version;
+      const r = await api('salvar', {base: conf().rev, aparelho: c.aparelho, abas: sheets(), dados: {app: 'agenda-trabalhos', versao: 2, trabalhos: S.jobs, gastos: S.gastos, arquivos: S.anexos}});
+      if (r.conflito) throw {msg: 'Outro aparelho mudou a agenda na nuvem.', conflito: true};
+      patch({rev: r.rev, planilha: r.planilha});
+      for (const id of r.faltam) {
+        const a = S.anexos.find(a => a.id === id); if (!a) continue;
+        await api('anexo', {id, nome: a.nome, tipo: a.tipo, conteudo: await b64(await data(id))});
+      }
+    } while (v !== version && conf());
+    patch({pend: false, erro: '', conflito: false, em: new Date().toISOString()});
+  } catch (x) { patch({pend: true, erro: x.rede ? '' : x.msg || 'Não consegui salvar na nuvem.', conflito: !!x.conflito}); }
+  pushing = false; paint();
+}
+// Junta a nuvem com este aparelho. Item que existe nos dois fica como está na nuvem.
+async function pull(url = conf().url) {
+  const r = await api('trazer', {}, url), {js, gs} = parse(r.dados), ops = [...js.map(j => ['jobs', j]), ...gs.map(g => ['gastos', g])]; let lost = 0;
+  for (const a of r.dados.arquivos || []) {
+    if (S.anexos.some(b => b.id === a.id)) continue;
+    const f = await api('pegar', {id: a.id}, url); if (f.falta) { lost++; continue; }
+    ops.push(['anexos', {id: str(a.id), job: str(a.job), nome: str(a.nome), tipo: str(a.tipo), tamanho: int(a.tamanho), em: a.em}], ['dados', {id: str(a.id), buf: unb64(f.conteudo)}]);
+  }
+  await save(...ops);
+  return {rev: r.rev, lost};
+}
+const pulled = lost => toast(lost ? `Agenda recuperada. ${plural(lost, 'arquivo não estava', 'arquivos não estavam')} na nuvem.` : 'Agenda recuperada da nuvem');
+const when = d => new Date(d).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+function cloudCard() {
+  const c = conf();
+  if (!c) return `<h2>Planilha na nuvem</h2><p>Cada mudança na agenda vai sozinha para uma planilha no seu Google. Se o app for apagado, você recupera tudo.</p><div class="acts"><button class="main" data-go="nuvem">Ligar planilha</button></div>`;
+  const t = pushing ? 'Salvando na nuvem…' : c.erro ? esc(c.erro) : c.pend ? 'Há mudanças esperando para subir. O app tenta de novo quando tiver internet.' : `Tudo salvo na nuvem em ${when(c.em)}.`;
+  return `<h2>Planilha na nuvem</h2><p class="${c.erro && !pushing ? 'err' : ''}" role="status">${t}</p><div class="acts">${c.conflito ? '<button class="main" data-act="cloudJoin">Juntar com a nuvem</button>' : `<button class="main" data-act="cloudNow" ${pushing ? 'disabled' : ''}>Salvar agora</button>`}${/^https:\/\/docs\.google\.com\//.test(c.planilha) ? `<a class="btn" href="${esc(c.planilha)}" target="_blank" rel="noopener">Abrir planilha</a>` : ''}<button data-act="cloudOff">Desligar</button></div>`;
+}
+function cloudWarn() {
+  if (window.claude) return '';
+  const c = conf(), t = !c ? (S.jobs.length ? 'Sua agenda está só neste celular. Ligar a planilha na nuvem' : '') : c.erro || (c.pend && Date.now() - c.desde > 864e5) ? 'A nuvem está desatualizada. Ver o motivo' : '';
+  return t && `<button class="warn" data-go="mais">${t} ›</button>`;
+}
+function paint() { const a = $('#cloud'), b = $('#cwarn'); if (a) a.innerHTML = cloudCard(); if (b) b.innerHTML = cloudWarn(); }
+addEventListener('online', () => { if (conf()?.pend) push(); });
+document.addEventListener('visibilitychange', () => { const c = conf(); if (c?.pend && !c.conflito) push(); });
+
 // ---------- ações ----------
 const step = (cur, b, k) => { const n = +b.dataset.n; return k ? cur + n : shift(cur, n); };
 const acts = {
   mes(b) { month = step(month, b); picked = ''; render(); },
+  cloudNow() { return push(); },
+  async cloudJoin() {
+    if (!await ask('Juntar este aparelho com a nuvem? O que mudou nos dois fica como está na nuvem.', 'Juntar')) return;
+    try { const r = await pull(); patch({rev: r.rev, conflito: false, erro: ''}); pulled(r.lost); await push(); } catch (x) { toast(x.msg || 'Sem conexão com a nuvem. Tente de novo.'); }
+  },
+  async cloudOff() { if (!await ask('Desligar a planilha? O que já está no Google continua lá, mas as próximas mudanças ficam só neste aparelho.', 'Desligar')) return; localStorage.removeItem('nuvem'); render(); },
   kind(b) { kind = b.dataset.k; picked = ''; const x = $('.kinds').scrollLeft; render(); $('.kinds').scrollLeft = x; $(`.kinds [data-k="${kind}"]`).focus({preventScroll: true}); },
   hoje() { month = today().slice(0, 7); picked = ''; render(); },
   anoN(b) { year = step(year, b, 1); render(); },
@@ -558,6 +670,7 @@ async function samples(full) {
   if (window.claude && fresh) await samples(!S.jobs.length && !S.gastos.length).catch(() => {});
   try { history.replaceState(view, ''); } catch {}
   render();
+  if (conf()?.pend) push();
   if (!db) toast('Este navegador não deixou guardar os dados.');
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
