@@ -17,6 +17,8 @@
 :root{color-scheme:dark;--bg:#0b0c0b;--card:#161916;--ink:#f2f3f0;--soft:#2a2e29;--mut:#a8ada5;--line:#2b2f2a;--acc:#a9bda0;--red:#eb9d8e;--rec:#a9bda0;--ok:#a9bda0;--wait:#f2f3f0;--t:'Hanken Grotesk',-apple-system,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+/* faixa atrás do relógio do iPhone, para a tela não passar por baixo dele */
+body::before{content:'';position:fixed;z-index:2;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 #app{max-width:620px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1,h2,h3,.big,.sum b,.day b{font-family:var(--t);font-weight:600}h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}.fname{font-size:22px}
@@ -65,10 +67,10 @@ button:disabled{opacity:.6}.warn{width:100%;margin-top:10px;background:none;bord
 .next .row{grid-template-columns:68px minmax(0,1fr);gap:16px;padding:16px 0;align-items:center}.next .day{font-size:15px;padding:11px 0}.next .day b{font-size:32px}.next strong{font-family:var(--t);font-size:21px;line-height:1.2;margin-bottom:2px}
 /* ano */
 .sum{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:14px;margin-top:10px}.sum b{display:block;font-size:20px;white-space:nowrap}.sum span{font-size:14px;color:var(--mut)}
-.year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.year{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .year button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--card);padding:10px;text-align:left;min-height:112px;border-radius:12px}.year .now{box-shadow:inset 0 0 0 2px var(--ink)}
-.year strong{display:flex;justify-content:space-between}.year strong i{font-style:normal;color:var(--acc)}
-.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px}.mini i{aspect-ratio:1;border-radius:3px;background:var(--soft)}.mini .confirmado{background:var(--rec)}.mini .orcado{background:none;box-shadow:inset 0 0 0 1px var(--acc)}.mini .outro{background:#858b82}
+.year strong{display:flex;justify-content:space-between}.year strong{align-items:baseline}.year strong i{font-style:normal;font-size:12px;color:var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px;text-align:center}.mini small{font-size:11px;font-weight:500;color:var(--mut)}.mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font:500 12px/1 Figtree,system-ui;color:var(--ink)}.mini .confirmado,.mini .outro{color:var(--bg);font-weight:700}.mini .hoje{outline:1.5px solid var(--ink)}.mini .confirmado{background:var(--rec)}.mini .orcado{background:none;box-shadow:inset 0 0 0 1px var(--acc)}.mini .outro{background:var(--ink)}
 /* financeiro */
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px;margin-top:10px}.seg button{min-height:44px;background:none}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .big{font-size:42px;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px}
